@@ -2,7 +2,11 @@ name: Build APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,8 +25,28 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ZonDrive.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: ZonDrive-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: ZonDrive.apk
+
+      # نسخة جاهزة للتنزيل من صفحة Releases
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: ZON Drive 0.1.${{ github.run_number }}
+          files: ZonDrive.apk
+
+      # آخر نسخة دايم في فرع apk
+      - name: Publish to apk branch
+        run: |
+          mkdir /tmp/out && cp ZonDrive.apk /tmp/out/
+          cd /tmp/out
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ZonDrive.apk
+          git commit -qm "APK from run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
