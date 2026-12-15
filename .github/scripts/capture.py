@@ -40,7 +40,11 @@ def shot(name):
 
 
 def start(extra=""):
-    adb(f"shell am start -n {ACT} {extra}")
+    # الأمر كله نص واحد لـ adb shell عشان الكلمات اللي فيها مسافات (بين '...') توصل سليمة
+    cmd = f"am start -n {ACT} {extra}"
+    print("$ adb shell", cmd, flush=True)
+    r = subprocess.run(["adb", "shell", cmd], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip()[:400])
 
 
 # ── تجهيز الجهاز ──
@@ -56,6 +60,8 @@ adb("shell wm density 240")
 adb("shell settings put secure location_mode 3")
 adb("shell cmd location set-location-enabled true")
 adb("shell settings put global window_animation_scale 0.5")
+adb("shell service call alarm 3 s16 Asia/Riyadh")
+adb("shell setprop persist.sys.timezone Asia/Riyadh")
 adb("shell settings put global transition_animation_scale 0.5")
 adb("install -r -g app/build/outputs/apk/debug/app-debug.apk")
 adb(f"shell pm grant {PKG} android.permission.ACCESS_FINE_LOCATION")
@@ -74,7 +80,7 @@ adb("shell input keyevent KEYCODE_HOME")
 time.sleep(1.2)
 shot("01_welcome")
 time.sleep(5)
-shot("02_home")
+shot("02a_home")
 
 start("--es zon_screen CLOCK")
 time.sleep(2.5)
@@ -93,15 +99,18 @@ time.sleep(2.5)
 shot("06_themes")
 
 start("--es zon_screen TRAVEL")
-time.sleep(25)  # ننتظر الخريطة والمساجد والمحطات
+time.sleep(35)  # ننتظر الخريطة والمساجد والمحطات
 shot("07_map")
+start("--es zon_screen HOME")
+time.sleep(4)
+shot("02_home")
 
 start("--es zon_screen TRAVEL --es zon_search 'مطار الملك خالد' --ez zon_search_go true")
-time.sleep(12)
+time.sleep(15)
 shot("08_search")
 
 start(f"--es zon_screen TRAVEL --ed zon_dest_lat {DEST[0]} --ed zon_dest_lon {DEST[1]} --es zon_dest_name '{DEST_NAME}'")
-time.sleep(14)
+time.sleep(15)
 shot("09_route")
 
 # ── الملاحة: نجيب نفس المسار ونمشي عليه ──

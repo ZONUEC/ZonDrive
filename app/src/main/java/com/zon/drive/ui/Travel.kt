@@ -75,7 +75,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -110,15 +109,16 @@ object MapUi {
     }
 }
 
-private val CARTO_DARK = XYTileSource(
-    "CartoDark", 1, 20, 512, "@2x.png",
-    arrayOf(
-        "https://a.basemaps.cartocdn.com/dark_all/",
-        "https://b.basemaps.cartocdn.com/dark_all/",
-        "https://c.basemaps.cartocdn.com/dark_all/",
-    ),
-    "© OpenStreetMap contributors © CARTO",
-)
+/**
+ * خريطة OpenStreetMap بفلتر ليلي: نعكس الألوان ونرجّع درجاتها (الماء أزرق، الحدائق خضراء)
+ * ونخففها شوي. الكتابة تطلع فاتحة على أرض غامقة.
+ */
+private val NIGHT_FILTER = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+    0.3244f, -1.0761f, -0.1084f, 0f, 229.3f,
+    -0.3206f, -0.4311f, -0.1084f, 0f, 231.3f,
+    -0.3206f, -1.0761f, 0.5366f, 0f, 235.3f,
+    0f, 0f, 0f, 1f, 0f,
+))
 
 fun turnIcon(t: Turn): String = when (t) {
     Turn.LEFT, Turn.SHARP_LEFT -> "M18 20v-8a3 3 0 0 0-3-3H5M9 5L5 9l4 4"
@@ -190,7 +190,7 @@ fun TravelScreen(now: Now, loc: Location?, go: (Screen) -> Unit) {
             if (!active) Pill("الرئيسية", false) { go(Screen.HOME) }
         }
         Txt(
-            "© OpenStreetMap © CARTO", 10.sp, Color.White.copy(alpha = 0.35f), FontWeight.Normal,
+            "© OpenStreetMap", 10.sp, Color.White.copy(alpha = 0.35f), FontWeight.Normal,
             Modifier.align(Alignment.BottomStart).padding(start = 430.dp, bottom = 6.dp),
         )
     }
@@ -529,9 +529,12 @@ private fun DarkMap(loc: Location?, route: Route?, active: Boolean, follow: Bool
             osmdroidTileCache = File(ctx.cacheDir, "osmdroid-tiles")
         }
         val map = MapView(ctx).apply {
-            setTileSource(CARTO_DARK)
+            setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+            overlayManager.tilesOverlay.setColorFilter(NIGHT_FILTER)
+            overlayManager.tilesOverlay.loadingBackgroundColor = 0xFF17191C.toInt()
+            overlayManager.tilesOverlay.loadingLineColor = 0xFF17191C.toInt()
             setMultiTouchControls(true)
-            isTilesScaledToDpi = false
+            isTilesScaledToDpi = true
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 4.0
             maxZoomLevel = 19.0
