@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * فتح شاشة معيّنة من برّا (اختصارات، أو للتصوير والعرض):
  *   adb shell am start -n com.zon.drive/.MainActivity --es zon_screen TRAVEL --es zon_search "مطار"
- *   ... --ed zon_dest_lat 24.95 --ed zon_dest_lon 46.70 --es zon_dest_name "المطار" --ez zon_start true
+ *   ... --es zon_dest_lat 24.95 --es zon_dest_lon 46.70 --es zon_dest_name "المطار" --ez zon_start true
  */
 object Launch {
     val screen = MutableStateFlow<Screen?>(null)
@@ -21,10 +21,8 @@ object Launch {
         i.getStringExtra("zon_theme")?.let { theme.value = it }
         i.getStringExtra("zon_search")?.let { if (i.getBooleanExtra("zon_search_go", false)) MapUi.runSearch(it) else MapUi.query.value = it }
         if (i.hasExtra("zon_dest_lat")) {
-            val p = Place(
-                i.getStringExtra("zon_dest_name") ?: "الوجهة", "",
-                i.getDoubleExtra("zon_dest_lat", 0.0), i.getDoubleExtra("zon_dest_lon", 0.0),
-            )
+            fun num(k: String) = i.getStringExtra(k)?.toDoubleOrNull() ?: i.getDoubleExtra(k, 0.0)
+            val p = Place(i.getStringExtra("zon_dest_name") ?: "الوجهة", "", num("zon_dest_lat"), num("zon_dest_lon"))
             dest.value = p to i.getBooleanExtra("zon_start", false)
         }
         i.getStringExtra("zon_screen")?.let { s -> runCatching { Screen.valueOf(s) }.getOrNull()?.let { screen.value = it } }

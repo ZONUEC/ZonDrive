@@ -435,7 +435,7 @@ private fun FuelWarning(ahead: List<Poi>) {
     if (!Geo.moving()) return
     val fuel = ahead.filter { it.kind == Kind.FUEL }
     if (fuel.size > 1) return
-    val msg = if (fuel.isEmpty()) "ما فيه محطات قدامك في حدود ٤٠ كم" else "هذي آخر محطة قدامك في حدود ٤٠ كم، عبّ منها"
+    val msg = if (fuel.isEmpty()) "ما فيه محطات قدامك في حدود ٣٠ كم" else "هذي آخر محطة قدامك في حدود ٣٠ كم، عبّ منها"
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(t.accent.copy(alpha = 0.1f))
             .border(1.dp, t.accent.copy(alpha = 0.3f), RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp),

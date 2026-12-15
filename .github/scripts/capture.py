@@ -109,7 +109,7 @@ start("--es zon_screen TRAVEL --es zon_search 'مطار الملك خالد' --e
 time.sleep(15)
 shot("08_search")
 
-start(f"--es zon_screen TRAVEL --ed zon_dest_lat {DEST[0]} --ed zon_dest_lon {DEST[1]} --es zon_dest_name '{DEST_NAME}'")
+start(f"--es zon_screen TRAVEL --es zon_dest_lat {DEST[0]} --es zon_dest_lon {DEST[1]} --es zon_dest_name '{DEST_NAME}'")
 time.sleep(15)
 shot("09_route")
 
@@ -141,7 +141,7 @@ for a, b in zip(pts, pts[1:]):
     carry = (carry + d) % STEP
 print("drive points:", len(path))
 
-start(f"--es zon_screen TRAVEL --ed zon_dest_lat {DEST[0]} --ed zon_dest_lon {DEST[1]} --es zon_dest_name '{DEST_NAME}' --ez zon_start true")
+start(f"--es zon_screen TRAVEL --es zon_dest_lat {DEST[0]} --es zon_dest_lon {DEST[1]} --es zon_dest_name '{DEST_NAME}' --ez zon_start true")
 time.sleep(10)
 
 REC = min(170, len(path))

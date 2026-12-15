@@ -105,7 +105,7 @@ object Pois {
     val error = MutableStateFlow(false)
     private var lastAt: Location? = null
     private var lastTime = 0L
-    private const val RADIUS = 40_000
+    private const val RADIUS = 30_000
 
     suspend fun refreshIfNeeded(loc: Location) {
         val prev = lastAt
@@ -133,16 +133,31 @@ object Pois {
             );
             out center 300;
         """.trimIndent()
-        val conn = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.doOutput = true
-        conn.connectTimeout = 15000
-        conn.readTimeout = 30000
-        conn.setRequestProperty("User-Agent", "ZONDrive/0.1 (Android car launcher)")
-        conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-        conn.outputStream.use { it.write(("data=" + URLEncoder.encode(q, "UTF-8")).toByteArray()) }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        conn.disconnect()
+        // أكثر من خادم: إذا واحد مشغول أو بطيء نجرب اللي بعده
+        val servers = listOf(
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+        )
+        var body: String? = null
+        for (server in servers) {
+            body = runCatching {
+                val conn = URL(server).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.connectTimeout = 12000
+                conn.readTimeout = 25000
+                conn.setRequestProperty("User-Agent", "ZONDrive/0.2 (Android car launcher)")
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                conn.outputStream.use { it.write(("data=" + URLEncoder.encode(q, "UTF-8")).toByteArray()) }
+                val txt = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+                if (!txt.trimStart().startsWith("{")) error("not json")
+                txt
+            }.getOrNull()
+            if (body != null) break
+        }
+        if (body == null) error("overpass unavailable")
 
         val els = JSONObject(body).getJSONArray("elements")
         val out = ArrayList<Poi>()
