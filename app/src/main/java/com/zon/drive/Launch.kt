@@ -19,7 +19,7 @@ object Launch {
     fun handle(i: Intent?) {
         i ?: return
         i.getStringExtra("zon_theme")?.let { theme.value = it }
-        i.getStringExtra("zon_search")?.let { MapUi.query.value = it }
+        i.getStringExtra("zon_search")?.let { if (i.getBooleanExtra("zon_search_go", false)) MapUi.runSearch(it) else MapUi.query.value = it }
         if (i.hasExtra("zon_dest_lat")) {
             val p = Place(
                 i.getStringExtra("zon_dest_name") ?: "الوجهة", "",

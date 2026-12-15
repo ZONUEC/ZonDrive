@@ -95,6 +95,19 @@ object MapUi {
     val searched = MutableStateFlow(false)
     val follow = MutableStateFlow(true)
     val filter = MutableStateFlow<Kind?>(null)
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+
+    /** يبحث مباشرة (نستخدمها لما يجي طلب بحث من برّا). */
+    fun runSearch(q: String) {
+        query.value = q
+        scope.launch {
+            searching.value = true
+            results.value = Search.find(q, Geo.location.value)
+            searching.value = false
+            searched.value = true
+        }
+    }
 }
 
 private val CARTO_DARK = XYTileSource(
