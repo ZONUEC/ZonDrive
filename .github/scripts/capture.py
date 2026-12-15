@@ -76,8 +76,10 @@ for _ in range(4):
     time.sleep(1)
 
 # ── الشاشات ──
-adb("shell input keyevent KEYCODE_HOME")
-time.sleep(1.2)
+adb(f"shell am force-stop {PKG}")
+time.sleep(1)
+start()
+time.sleep(1.4)
 shot("01_welcome")
 time.sleep(5)
 shot("02a_home")
