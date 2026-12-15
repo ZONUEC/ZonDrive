@@ -44,7 +44,11 @@ object Geo {
         if (prev != null) {
             val d = prev.distanceTo(loc)
             val dt = (loc.time - prev.time) / 1000f
-            if (!loc.hasSpeed() && dt > 0.2f) loc.speed = d / dt
+            // بعض الأجهزة ترسل سرعة صفر وهي تمشي: إذا المسافة تقول غير كذا نعتمد المحسوبة
+            if (dt > 0.2f) {
+                val v = d / dt
+                if (!loc.hasSpeed() || (loc.speed < 0.5f && v > 2f)) loc.speed = v
+            }
             if (!loc.hasBearing() && d >= 3f) loc.bearing = prev.bearingTo(loc).let { if (it < 0) it + 360f else it }
         }
         // واقف: نثبت آخر اتجاه عشان السيارة ما تلف على نفسها
