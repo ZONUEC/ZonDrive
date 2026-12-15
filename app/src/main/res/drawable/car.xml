@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- سيارة صغيرة من فوق، مقدمتها لفوق -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="64dp"
+    android:viewportWidth="40"
+    android:viewportHeight="64">
+    <!-- ظل خفيف -->
+    <path android:fillColor="#55000000" android:pathData="M8,6 Q20,-1 32,6 L35,54 Q35,62 20,62 Q5,62 5,54 Z" />
+    <!-- الجسم -->
+    <path android:fillColor="#E6C88F" android:strokeColor="#06080B" android:strokeWidth="1.5"
+        android:pathData="M9,8 Q20,1 31,8 L33,52 Q33,59 20,59 Q7,59 7,52 Z" />
+    <!-- الزجاج الأمامي -->
+    <path android:fillColor="#1B2430" android:pathData="M11,19 Q20,14 29,19 L27,27 Q20,25 13,27 Z" />
+    <!-- السقف -->
+    <path android:fillColor="#D2B37A" android:pathData="M13,29 Q20,27 27,29 L27,41 Q20,43 13,41 Z" />
+    <!-- الزجاج الخلفي -->
+    <path android:fillColor="#1B2430" android:pathData="M13,44 Q20,46 27,44 L28,50 Q20,53 12,50 Z" />
+    <!-- الأنوار -->
+    <path android:fillColor="#FFFFFF" android:pathData="M11,8.5 L15,6.5 L14.5,9.5 Z M29,8.5 L25,6.5 L25.5,9.5 Z" />
+</vector>

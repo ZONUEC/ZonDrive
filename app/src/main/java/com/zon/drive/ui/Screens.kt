@@ -2,7 +2,6 @@ package com.zon.drive.ui
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
-import com.zon.drive.Geo
 import com.zon.drive.THEMES
 import com.zon.drive.Screen
 import com.zon.drive.ZTheme
@@ -130,13 +128,6 @@ private fun Text(text: String, color: Color, fontSize: androidx.compose.ui.unit.
 
 private data class AppEntry(val label: String, val pkg: String, val icon: ImageBitmap)
 
-/** تطبيقات الفيديو: ما تفتح والسيارة تمشي. */
-private val VIDEO_APPS = setOf(
-    "com.google.android.youtube", "com.netflix.mediaclient", "net.mbc.shahid", "com.amazon.avod.thirdpartyclient",
-    "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.google.android.apps.youtube.kids",
-    "com.osn.go", "com.disney.disneyplus", "com.starzplay.app",
-)
-
 /** أيقونات رمادية بلون الثيم: تخلي كل التطبيقات متناسقة مع الواجهة الليلية. */
 private fun tintFilter(c: Color): ColorFilter {
     val mx = maxOf(c.red, c.green, c.blue, 0.01f)
@@ -177,7 +168,7 @@ fun AppsScreen(tint: Boolean, go: (Screen) -> Unit) {
     val shown = apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
 
     Column(Modifier.fillMaxSize().background(t.bg).padding(horizontal = 48.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        Header("التطبيقات", "تطبيقات الفيديو تشتغل بس والسيارة واقفة", { go(Screen.HOME) }) {
+        Header("التطبيقات", "كل تطبيقاتك بدون ما تطلع من البرنامج", { go(Screen.HOME) }) {
             Row(
                 Modifier.width(300.dp).height(54.dp).clip(RoundedCornerShape(999.dp)).background(t.surface)
                     .border(1.dp, t.line, RoundedCornerShape(999.dp)).padding(horizontal = 18.dp),
@@ -201,11 +192,7 @@ fun AppsScreen(tint: Boolean, go: (Screen) -> Unit) {
             items(shown, key = { it.pkg }) { a ->
                 Column(
                     Modifier.clip(RoundedCornerShape(22.dp)).clickable {
-                        if (a.pkg in VIDEO_APPS && Geo.moving()) {
-                            Toast.makeText(ctx, "الفيديو يشتغل بس والسيارة واقفة", Toast.LENGTH_SHORT).show()
-                        } else {
-                            ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { safeStart(ctx, it) }
-                        }
+                        ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { safeStart(ctx, it) }
                     }.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

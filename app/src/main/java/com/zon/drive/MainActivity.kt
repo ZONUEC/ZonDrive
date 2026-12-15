@@ -65,7 +65,14 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.statusBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        Launch.handle(intent)
+        Nav.initVoice(this)
         setContent { ZonApp() }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        Launch.handle(intent)
     }
 
     override fun onResume() {
@@ -95,8 +102,21 @@ fun ZonApp() {
         if (!Geo.hasPermission(ctx)) perm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
-    // تحديث الأماكن اللي على الطريق
-    LaunchedEffect(loc) { loc?.let { Pois.refreshIfNeeded(it) } }
+    // تحديث الأماكن اللي على الطريق، وتقدّم الملاحة
+    LaunchedEffect(loc) { loc?.let { Nav.onLocation(it); Pois.refreshIfNeeded(it) } }
+
+    // طلبات من برّا: شاشة معيّنة أو ثيم أو وجهة
+    val wantScreen by Launch.screen.collectAsState()
+    val wantTheme by Launch.theme.collectAsState()
+    val wantDest by Launch.dest.collectAsState()
+    LaunchedEffect(wantScreen) { wantScreen?.let { screen = it; lastTouch = System.currentTimeMillis(); Launch.screen.value = null } }
+    LaunchedEffect(wantTheme) { wantTheme?.let { themeId = it; Prefs.themeId = it; Launch.theme.value = null } }
+    LaunchedEffect(wantDest, loc != null) {
+        val d = wantDest ?: return@LaunchedEffect
+        val here = loc ?: return@LaunchedEffect
+        Nav.plan(here, d.first, start = d.second)
+        Launch.dest.value = null
+    }
 
     val cal = Calendar.getInstance().apply { timeInMillis = tick }
     val minuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
@@ -119,7 +139,10 @@ fun ZonApp() {
 
     // شاشة الترحيب ثم الرئيسية
     LaunchedEffect(screen) {
-        if (screen == Screen.WELCOME) { delay(2800); screen = if (theme.clockOnly) Screen.CLOCK else Screen.HOME }
+        if (screen == Screen.WELCOME) {
+            delay(2800)
+            if (screen == Screen.WELCOME) screen = if (theme.clockOnly) Screen.CLOCK else Screen.HOME
+        }
     }
 
     // دقيقة بدون لمس في الرئيسية = وضع الساعة
@@ -128,7 +151,7 @@ fun ZonApp() {
             delay(5000)
             // ثيم «الساعة فقط»: ترجع الساعة بعد ١٥ ثانية. باقي الثيمات: بعد دقيقة.
             val idle = if (themeById(themeId).clockOnly) 15_000 else 60_000
-            if (screen == Screen.HOME && System.currentTimeMillis() - lastTouch > idle) screen = Screen.CLOCK
+            if (screen == Screen.HOME && !Nav.active.value && System.currentTimeMillis() - lastTouch > idle) screen = Screen.CLOCK
         }
     }
 

@@ -28,12 +28,35 @@ object Geo {
         ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private val listener = object : LocationListener {
-        override fun onLocationChanged(loc: Location) {
-            location.value = loc
-            Prefs.lat = loc.latitude
-            Prefs.lng = loc.longitude
+    private var lastGpsAt = 0L
+    private var lastBearing = 0f
+
+    /**
+     * ندمج قراءات الـ GPS والشبكة: الـ GPS هو الأساس، وقراءة الشبكة ما نستخدمها إذا عندنا GPS حديث.
+     * وإذا الجهاز ما أعطانا اتجاه أو سرعة (بعض الشاشات كذا) نحسبها من آخر نقطتين.
+     */
+    private fun accept(loc: Location) {
+        val now = System.currentTimeMillis()
+        val isGps = loc.provider == LocationManager.GPS_PROVIDER
+        if (!isGps && now - lastGpsAt < 10_000) return
+        if (isGps) lastGpsAt = now
+        val prev = location.value
+        if (prev != null) {
+            val d = prev.distanceTo(loc)
+            val dt = (loc.time - prev.time) / 1000f
+            if (!loc.hasSpeed() && dt > 0.2f) loc.speed = d / dt
+            if (!loc.hasBearing() && d >= 3f) loc.bearing = prev.bearingTo(loc).let { if (it < 0) it + 360f else it }
         }
+        // واقف: نثبت آخر اتجاه عشان السيارة ما تلف على نفسها
+        if (loc.hasSpeed() && loc.speed < 1.2f) loc.bearing = lastBearing
+        else if (loc.hasBearing()) lastBearing = loc.bearing
+        location.value = loc
+        Prefs.lat = loc.latitude
+        Prefs.lng = loc.longitude
+    }
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(loc: Location) = accept(loc)
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         override fun onProviderEnabled(provider: String) {}
@@ -45,12 +68,14 @@ object Geo {
         if (started || !hasPermission(c)) return
         started = true
         val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            if (!lm.allProviders.contains(p)) continue
-            runCatching {
-                lm.getLastKnownLocation(p)?.let { if (location.value == null) location.value = it }
-                lm.requestLocationUpdates(p, 2000L, 5f, listener, Looper.getMainLooper())
-            }
+        // الـ GPS كل ثانية وبدون حد أدنى للمسافة: هذا اللي يخلي مكانك دقيق والسيارة تمشي بسلاسة
+        if (lm.allProviders.contains(LocationManager.GPS_PROVIDER)) runCatching {
+            lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { if (location.value == null) location.value = it }
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
+        }
+        if (lm.allProviders.contains(LocationManager.NETWORK_PROVIDER)) runCatching {
+            lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { if (location.value == null) location.value = it }
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, listener, Looper.getMainLooper())
         }
     }
 
