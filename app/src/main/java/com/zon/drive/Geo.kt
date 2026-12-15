@@ -49,7 +49,8 @@ object Geo {
                 val v = d / dt
                 if (!loc.hasSpeed() || (loc.speed < 0.5f && v > 2f)) loc.speed = v
             }
-            if (!loc.hasBearing() && d >= 3f) loc.bearing = prev.bearingTo(loc).let { if (it < 0) it + 360f else it }
+            // نفس الشي للاتجاه: صفر ثابت وهي تمشي = نحسبه من آخر نقطتين
+            if ((!loc.hasBearing() || (loc.bearing == 0f && loc.speed > 2f)) && d >= 3f) loc.bearing = prev.bearingTo(loc).let { if (it < 0) it + 360f else it }
         }
         // واقف: نثبت آخر اتجاه عشان السيارة ما تلف على نفسها
         if (loc.hasSpeed() && loc.speed < 1.2f) loc.bearing = lastBearing
