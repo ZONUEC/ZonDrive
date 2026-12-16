@@ -12,15 +12,31 @@ android {
         applicationId = "com.zon.drive"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
+    }
+
+    // مفتاح توقيع ثابت لكل النسخ، وإلا الأندرويد يرفض التحديث ("التطبيق ليس مثبتًا").
+    // المفتاح نفسه مو في المستودع: GitHub يحطه وقت البناء من الإعدادات السرية (Secrets).
+    val keyFile = System.getenv("ZON_KEYSTORE_FILE")
+    val keyPass = System.getenv("ZON_KEY_PASS")
+    val hasKey = !keyFile.isNullOrBlank() && !keyPass.isNullOrBlank() && file(keyFile).exists()
+    signingConfigs {
+        if (hasKey) create("zon") {
+            storeFile = file(keyFile!!)
+            storePassword = keyPass
+            keyAlias = "zondrive"
+            keyPassword = keyPass
+        }
     }
 
     buildTypes {
+        debug {
+            if (hasKey) signingConfig = signingConfigs.getByName("zon")
+        }
         release {
             isMinifyEnabled = false
-            // مؤقتاً: نسخة الإطلاق موقّعة بمفتاح التجربة. قبل النشر الرسمي غيّرها لمفتاحك.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasKey) "zon" else "debug")
         }
     }
     compileOptions {

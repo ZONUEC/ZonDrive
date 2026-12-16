@@ -21,10 +21,25 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Signing key
+        env:
+          ZON_KEYSTORE: ${{ secrets.ZON_KEYSTORE }}
+        run: |
+          if [ -z "$ZON_KEYSTORE" ]; then
+            echo "::error::Secret ZON_KEYSTORE is missing. Without the fixed key, updates fail with 'App not installed'."
+            exit 1
+          fi
+          echo "$ZON_KEYSTORE" | base64 -d > "$RUNNER_TEMP/zon.jks"
+          echo "ZON_KEYSTORE_FILE=$RUNNER_TEMP/zon.jks" >> "$GITHUB_ENV"
+
       - name: Build
+        env:
+          ZON_KEY_PASS: ${{ secrets.ZON_KEY_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          # تأكد إن النسخة موقّعة بالمفتاح الثابت
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -i "DN: CN=ZON Drive"
           cp app/build/outputs/apk/debug/app-debug.apk ZonDrive.apk
 
       - uses: actions/upload-artifact@v4
